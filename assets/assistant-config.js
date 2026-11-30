@@ -190,7 +190,7 @@
       id: 'tel', key: 'contact', type: 'tel',
       say: 'Et un numéro ou un compte Instagram pour vous répondre ?',
       placeholder: '06 12 34 56 78 ou @moncompte',
-      note: 'Utilisé uniquement pour répondre à votre demande.',
+      note: 'Utilisé uniquement pour vous répondre. La conversation est gardée pour suivre votre demande.',
       validate: function (v) {
         var tel = v.replace(/[\s.\-()]/g, '');
         if (/^@?[A-Za-z0-9._]{3,30}$/.test(v) && !/^\+?\d+$/.test(tel)) return null;
@@ -201,6 +201,73 @@
       next: null
     }
   ];
+
+  /* ---- Questions libres ----
+     Chaque sujet = des mots-clés (sans accents) + une réponse écrite à l'avance.
+     Le sujet qui a le plus de mots trouvés répond. Aucun mot trouvé : la question est
+     transmise telle quelle (et enregistrée), jamais de réponse inventée. */
+  var INSTA = '@monsite.studio sur Instagram, ou par e-mail : contactmonsite.studio@gmail.com';
+  var SUJETS = [
+    { mots: ['bonjour', 'salut', 'bonsoir', 'hello', 'coucou', 'slt', 'cc'], seul: true,
+      rep: 'Bonjour ! Posez-moi votre question, ou choisissez un sujet juste en dessous.' },
+    { mots: ['merci', 'parfait', 'super', 'top', 'genial', 'daccord', 'ok'], seul: true,
+      rep: 'Avec plaisir ! Je reste là si vous avez une autre question.' },
+    { mots: ['prix', 'tarif', 'tarifs', 'combien', 'cout', 'coute', 'cher', 'budget', 'euros', 'formule', 'formules', 'devis'],
+      rep: function () { return FAQ.prix; } },
+    { mots: ['abonnement', 'mensuel', 'mois', 'mensualite', 'suivi', 'resilier', 'arreter', 'engagement', 'preavis'],
+      rep: function () { return FAQ.proprio; } },
+    { mots: ['plusieurs', 'fois', 'echelonner', 'echelonne', 'facilite', 'facilites', 'mensualites', 'credit'],
+      rep: '30 % sont demandés à la commande, après avoir vu la maquette gratuite. Pour payer le reste en plusieurs fois, parlons-en ensemble : nous cherchons une solution qui vous convienne.' },
+    { mots: ['payer', 'paiement', 'acompte', 'avance', 'avant', 'gratuit', 'gratuite', 'maquette', 'essai'],
+      rep: 'Vous recevez la maquette gratuitement et vous décidez après l’avoir vue. Si vous continuez, 30 % sont demandés à la commande. Pas de frais cachés.' },
+    { mots: ['photo', 'photos', 'logo', 'texte', 'textes', 'image', 'images', 'contenu'],
+      rep: function () { return FAQ.photos; } },
+    { mots: ['modifier', 'modification', 'modifications', 'changer', 'changement', 'retouche', 'mise', 'jour'],
+      rep: function () { return FAQ.modifs; } },
+    { mots: ['proprietaire', 'appartient', 'domaine', 'hebergement', 'heberge', 'nom', 'url', 'adresse'],
+      rep: function () { return FAQ.proprio; } },
+    { mots: ['temps', 'occupe', 'occuper', 'rien', 'faire', 'compliquer', 'difficile'],
+      rep: function () { return FAQ.temps; } },
+    { mots: ['agent', 'agents', 'chatbot', 'bot', 'assistant', 'ia', 'intelligence', 'automatique', 'automatiser', 'automatisation', 'dm', 'messages', 'repondre', 'relance', 'relances'],
+      rep: function () { return FAQ.agents; } },
+    { mots: ['renovation', 'refaire', 'refonte', 'ancien', 'actuel', 'moderniser'],
+      rep: function () { return RENOVATION + '\n\n' + ENGAGEMENTS; } },
+    { mots: ['3d', 'application', 'appli', 'app', 'animation', 'animations', 'video'],
+      rep: 'Un site 3D, une application ou des animations avancées se chiffrent avec vous, sur devis.' },
+    { mots: ['delai', 'delais', 'quand', 'rapide', 'vite', 'semaine', 'semaines', 'jours', 'urgent'],
+      rep: 'Vous recevez d’abord une maquette gratuite. Le délai pour la mise en ligne dépend de votre projet : nous vous le donnons avec la maquette.' },
+    { mots: ['google', 'referencement', 'seo', 'trouver', 'recherche', 'visible', 'visibilite', 'fiche'],
+      rep: 'Votre site est fait pour être rapide sur téléphone et bien lu par Google. La fiche Google et le référencement local peuvent être ajoutés, sur devis.' },
+    { mots: ['commande', 'commander', 'panier', 'boutique', 'vendre', 'vente', 'ecommerce', 'paiement'],
+      rep: 'La commande en ligne (panier et commande sur le site) peut être ajoutée à votre site, sur devis.' },
+    { mots: ['rendez', 'rdv', 'reservation', 'reserver', 'creneau', 'agenda', 'calendrier'],
+      rep: 'La prise de rendez-vous en ligne peut être ajoutée à votre site, sur devis. Et un agent peut aussi bloquer les dates pour vous.' },
+    { mots: ['exemple', 'exemples', 'realisation', 'realisations', 'creations', 'voir', 'travaux', 'portfolio'],
+      rep: 'Vous pouvez voir nos créations sur la page Créations. Notre première cliente, Sweet Délices, a son site en ligne : sweetdelices-traiteur.fr.' },
+    { mots: ['contact', 'contacter', 'joindre', 'appeler', 'telephone', 'numero', 'mail', 'email', 'instagram', 'humain', 'personne', 'parler'],
+      rep: 'Vous pouvez nous écrire directement : ' + INSTA + '. Ou laissez-moi vos coordonnées, nous vous répondons personnellement.' },
+    { mots: ['qui', 'etes', 'vous', 'studio', 'entreprise', 'equipe'], faible: true,
+      rep: 'Mon Site Studio crée des sites internet pour les commerçants, artisans et indépendants. Vous voyez votre maquette gratuitement avant de payer.' }
+  ];
+
+  function mots(t) {
+    return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[’']/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
+  }
+  function repondre(q) {
+    var m = mots(q), best = null, score = 0;
+    SUJETS.forEach(function (s) {
+      var n = 0;
+      m.forEach(function (w) {
+        if (s.mots.indexOf(w) >= 0 || (w.length > 4 && s.mots.some(function (k) { return k.length > 4 && w.indexOf(k) === 0; }))) n++;
+      });
+      if (s.seul && m.length > 4) n = 0;          /* « bonjour » dans une longue phrase ne compte pas */
+      if (s.faible) n = n * 0.5;
+      if (n > score) { score = n; best = s; }
+    });
+    if (!best || score < 1) return null;
+    return typeof best.rep === 'function' ? best.rep() : best.rep;
+  }
 
   var NOMS = { site: 'Créer un site', renovation: 'Refaire un site', '3d': 'Site 3D ou application', assistant: 'Agent / automatisation' };
 
@@ -224,6 +291,15 @@
       glassLight: 'rgba(27,26,33,.66)'
     },
     steps: steps,
+
+    /* Questions écrites librement (voir SUJETS plus haut) */
+    answer: function (q) { return repondre(q); },
+    fallback: 'Bonne question ! Je préfère ne pas vous répondre au hasard : je la transmets, '
+      + 'et nous vous répondons personnellement. Vous pouvez aussi nous écrire : ' + INSTA + '.',
+
+    /* Adresse qui enregistre toutes les conversations (Google Sheets, voir enregistrement/LISEZ-MOI.md).
+       Vide = rien n'est envoyé. */
+    endpoint: '',
 
     closing: function (a) {
       var t = 'C’est noté, {{prenom}}, merci !';

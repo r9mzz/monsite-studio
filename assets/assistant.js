@@ -69,6 +69,9 @@
     '.msb-send{border:0;border-radius:999px;background:var(--msb-fg);color:var(--msb-bg);',
     'padding:0 18px;font:600 15px var(--msb-font);cursor:pointer;transition:background .25s}',
     '.msb-send:hover{background:var(--msb-accent);color:var(--msb-on-accent)}',
+    '.msb-ask{display:flex;gap:8px;margin-top:10px}',
+    '.msb-ask .msb-in{padding:10px 15px;font-size:14px}',
+    '.msb-ask .msb-send{padding:0 15px;font-size:14px}',
     '.msb-note{font-size:12px;color:var(--msb-muted);margin-top:9px;text-align:center}',
     '.msb-err{color:#FF8A8A;font-size:12.5px;margin-top:8px;padding-left:6px}',
     /* Téléphone : au-dessus de la barre d'onglets du site, et plein écran une fois ouvert */
@@ -99,9 +102,66 @@
     this.cfg = cfg;
     this.answers = {};
     this.history = [];
+    this.questions = [];
+    this.newId();
     this.build();
     this.go(cfg.start || cfg.steps[0].id);
   }
+
+  Assistant.prototype.newId = function () {
+    this.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    this.debut = new Date().toISOString();
+    this.fini = false;
+  };
+
+  /* Enregistrement : chaque conversation est envoyée (et mise à jour) à cfg.endpoint,
+     même si le visiteur ne va pas au bout. Rien n'est envoyé tant qu'il n'a pas écrit ou cliqué. */
+  Assistant.prototype.snapshot = function () {
+    return {
+      id: this.id, debut: this.debut, maj: new Date().toISOString(), page: location.href,
+      fini: this.fini, reponses: this.answers, questions: this.questions, conversation: this.history
+    };
+  };
+  Assistant.prototype.sync = function (now) {
+    var self = this, c = this.cfg;
+    if (!c.endpoint || !this.history.some(function (h) { return h.from === 'visiteur'; })) return;
+    clearTimeout(this._t);
+    var send = function () {
+      var body = JSON.stringify(self.snapshot());
+      try {
+        if (now && navigator.sendBeacon) { navigator.sendBeacon(c.endpoint, new Blob([body], { type: 'text/plain' })); return; }
+        fetch(c.endpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, keepalive: true });
+      } catch (e) { /* hors ligne : tant pis, la conversation reste dans le navigateur */ }
+    };
+    if (now) send(); else this._t = setTimeout(send, 1500);
+  };
+
+  /* Question libre : la config répond si elle sait, sinon la question est gardée pour vous. */
+  Assistant.prototype.askBox = function (after) {
+    var self = this, c = this.cfg;
+    if (typeof c.answer !== 'function') return;
+    var form = el('form', 'msb-ask');
+    var input = el('input', 'msb-in');
+    input.type = 'text';
+    input.placeholder = c.askPlaceholder || 'Ou écrivez votre question…';
+    input.setAttribute('aria-label', 'Votre question');
+    form.appendChild(input);
+    form.appendChild(el('button', 'msb-send', 'Envoyer'));
+    this.foot.appendChild(form);
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      var q = input.value.trim();
+      if (q.length < 2) return;
+      self.say(q, true);
+      self.foot.textContent = '';
+      self.pause(function () {
+        var r = c.answer(q, self.answers);
+        self.questions.push({ question: q, repondu: !!r });
+        self.say(r || c.fallback || 'Je transmets votre question, nous vous répondons personnellement.');
+        if (after === 'fin') self.renderEnd(); else self.render(after);
+      });
+    };
+  };
 
   Assistant.prototype.build = function () {
     var self = this, c = this.cfg, t = c.theme || {};
@@ -152,6 +212,7 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && self.panel.classList.contains('msb-open')) self.close();
     });
+    window.addEventListener('pagehide', function () { self.sync(true); });
     /* Tout bouton de la page avec data-assistant ouvre l'assistant */
     document.addEventListener('click', function (e) {
       var t = e.target.closest && e.target.closest('[data-assistant]');
@@ -179,7 +240,8 @@
     this.log.appendChild(row);
     this.lastBot = mine ? null : row;
     this.follow();
-    this.history.push({ from: mine ? 'visiteur' : 'bot', text: text });
+    this.history.push({ from: mine ? 'visiteur' : 'bot', text: text, t: new Date().toISOString() });
+    this.sync();
   };
 
   /* Fait défiler la conversation. Un long message du bot reste lisible depuis son début. */
@@ -243,6 +305,7 @@
         chips.appendChild(b);
       });
       this.foot.appendChild(chips);
+      this.askBox(step);
       this.follow();
       return;
     }
@@ -295,40 +358,51 @@
     }
     console.info('[assistant] demande enregistrée', lead);
 
+    this.fini = true;
+    this.sync();
     this.pause(function () {
       var end = typeof c.closing === 'function' ? c.closing(self.answers) : c.closing;
       self.say(fill(end || 'Merci, votre demande est bien notée.', self.answers));
-      self.foot.textContent = '';
-      var list = !c.handoff ? [] : (Array.isArray(c.handoff) ? c.handoff : [c.handoff]);
-      var chips = el('div', 'msb-chips');
-      list.forEach(function (h, i) {
-        var b = el('button', 'msb-chip' + (i === 0 ? ' main' : ''), h.label);
-        b.onclick = function () {
-          var body = fill(h.message, self.answers);
-          if (h.kind === 'mail') {
-            location.href = 'mailto:' + h.to +
-              '?subject=' + encodeURIComponent(fill(h.subject || 'Demande', self.answers)) +
-              '&body=' + encodeURIComponent(body);
-          } else {
-            try { if (navigator.clipboard) navigator.clipboard.writeText(body); } catch (e) {}
-            window.open(h.url, '_blank', 'noopener');
-          }
-        };
-        chips.appendChild(b);
-      });
-      var again = el('button', 'msb-chip', c.restartLabel || 'Recommencer');
-      again.onclick = function () { self.restart(); };
-      chips.appendChild(again);
-      self.foot.appendChild(chips);
-      var note = list.length && list[0].note;
-      if (note) self.foot.appendChild(el('div', 'msb-note', note));
-      self.follow();
+      self.renderEnd();
     });
   };
 
+  Assistant.prototype.renderEnd = function () {
+    var self = this, c = this.cfg;
+    this.foot.textContent = '';
+    var list = !c.handoff ? [] : (Array.isArray(c.handoff) ? c.handoff : [c.handoff]);
+    var chips = el('div', 'msb-chips');
+    list.forEach(function (h, i) {
+      var b = el('button', 'msb-chip' + (i === 0 ? ' main' : ''), h.label);
+      b.onclick = function () {
+        var body = fill(h.message, self.answers);
+        if (h.kind === 'mail') {
+          location.href = 'mailto:' + h.to +
+            '?subject=' + encodeURIComponent(fill(h.subject || 'Demande', self.answers)) +
+            '&body=' + encodeURIComponent(body);
+        } else {
+          try { if (navigator.clipboard) navigator.clipboard.writeText(body); } catch (e) {}
+          window.open(h.url, '_blank', 'noopener');
+        }
+      };
+      chips.appendChild(b);
+    });
+    var again = el('button', 'msb-chip', c.restartLabel || 'Recommencer');
+    again.onclick = function () { self.restart(); };
+    chips.appendChild(again);
+    this.foot.appendChild(chips);
+    this.askBox('fin');
+    var note = list.length && list[0].note;
+    if (note) this.foot.appendChild(el('div', 'msb-note', note));
+    this.follow();
+  };
+
   Assistant.prototype.restart = function () {
+    this.sync(true);
     this.answers = {};
     this.history = [];
+    this.questions = [];
+    this.newId();
     this.log.textContent = '';
     this.go(this.cfg.start || this.cfg.steps[0].id);
   };

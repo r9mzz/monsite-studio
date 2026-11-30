@@ -41,15 +41,19 @@
         + 'je préfère ne pas avancer un chiffre au hasard.\n\n' + ENGAGEMENTS;
     }
     if (a.besoin === 'assistant') {
-      return 'L’assistant s’installe sur votre site et répond à vos clients jour et nuit, à partir de VOS tarifs, '
-        + 'sans jamais inventer de prix. Il prépare la demande et vous la transmet.\n\n'
-        + 'Son prix dépend de votre activité et de vos questions : il est sur devis.';
+      return 'Bonne idée : c’est exactement ce que je fais pour Mon Site Studio. '
+        + 'Un agent peut répondre à vos clients sur votre site ou sur Instagram, donner VOS prix, '
+        + 'préparer un devis, bloquer une date et relancer les clients qui n’ont pas répondu.\n\n'
+        + 'Chaque agent est adapté à votre activité, donc le prix est sur devis.';
     }
     return 'Nous vous répondrons directement sur le prix.';
   }
 
   var FAQ = {
-    prix: DEUX_FORMULES + '\n\nRénovation dès ' + RENO.prix + ' €, site 3D et application sur devis.',
+    agents: 'Un agent répond à vos clients à votre place : sur votre site, comme moi, ou dans vos messages Instagram. '
+      + 'Il donne vos disponibilités et vos prix, prépare le devis, peut bloquer une date et relancer les clients. '
+      + 'Vous recevez la demande déjà remplie et vous gardez toujours la main.\n\nC’est sur devis, adapté à votre activité.',
+    prix: DEUX_FORMULES + '\n\nRénovation dès ' + RENO.prix + ' €, site 3D, application et agents sur devis.',
     payer: 'Non. Vous recevez la maquette gratuitement et vous décidez après l’avoir vue. '
       + 'Si vous continuez, 30 % sont demandés à la commande. Pas de frais cachés.',
     photos: 'On reprend vos photos : celles de votre Instagram suffisent. '
@@ -69,7 +73,7 @@
     { label: 'Refaire mon site actuel', value: 'renovation' },
     { label: 'Un site 3D ou une application', value: '3d' }
   ];
-  if (VENDRE_ASSISTANT) besoins.push({ label: 'Un assistant comme celui-ci', value: 'assistant' });
+  if (VENDRE_ASSISTANT) besoins.splice(1, 0, { label: 'Un agent qui répond à mes clients', value: 'assistant' });
   besoins.push({ label: 'J’ai juste une question', value: 'question', next: 'faq' });
 
   var steps = [
@@ -96,14 +100,15 @@
         { label: 'Mes photos, logo et textes', value: 'photos', next: 'faq_rep' },
         { label: 'Je n’ai pas le temps', value: 'temps', next: 'faq_rep' },
         { label: 'Les modifications', value: 'modifs', next: 'faq_rep' },
-        { label: 'Le site est-il à moi ?', value: 'proprio', next: 'faq_rep' }
+        { label: 'Le site est-il à moi ?', value: 'proprio', next: 'faq_rep' },
+        { label: 'Les agents, c’est quoi ?', value: 'agents', next: 'faq_rep' }
       ]
     },
     {
       id: 'faq_rep', key: 'suite_faq', type: 'choices',
       say: function (a) { return FAQ[a.sujet] || FAQ.prix; },
       choices: [
-        { label: 'Recevoir ma maquette gratuite', value: 'maquette', next: 'besoin_apres_faq', main: true },
+        { label: 'Parler de mon projet', value: 'projet', next: 'besoin_apres_faq', main: true },
         { label: 'Une autre question', value: 'autre', next: 'faq' },
         { label: 'C’est bon, merci', value: 'fin', next: 'au_revoir' }
       ]
@@ -147,7 +152,16 @@
         { label: 'Dans deux ou trois mois', value: 'dans 2-3 mois' },
         { label: 'Je me renseigne', value: 'se renseigne' }
       ],
-      next: 'prix'
+      next: function (a) { return a.besoin === 'site' || a.besoin === 'renovation' ? 'prix' : 'prix_devis'; }
+    },
+    {
+      id: 'prix_devis', key: 'reaction_prix', type: 'choices',
+      say: function (a) { return estimation(a); },
+      choices: [
+        { label: 'Parfait, on continue', value: 'ok', main: true },
+        { label: 'J’ai un budget serré', value: 'budget serré', next: 'budget' }
+      ],
+      next: 'prenom'
     },
     {
       id: 'prix', key: 'reaction_prix', type: 'choices',
@@ -188,7 +202,7 @@
     }
   ];
 
-  var NOMS = { site: 'Créer un site', renovation: 'Refaire un site', '3d': 'Site 3D ou application', assistant: 'Assistant de demandes' };
+  var NOMS = { site: 'Créer un site', renovation: 'Refaire un site', '3d': 'Site 3D ou application', assistant: 'Agent / automatisation' };
 
   window.Assistant.init({
     name: 'Mon Site Studio',
@@ -216,7 +230,7 @@
       if (a.besoin === 'site' || a.besoin === 'renovation') {
         t += ' Vous recevrez d’abord votre maquette gratuite : vous décidez après l’avoir vue.';
       } else if (a.besoin === 'assistant') {
-        t += ' Nous vous montrerons d’abord un assistant qui tourne avec votre activité, avant toute décision.';
+        t += ' Nous vous montrerons d’abord un agent qui tourne avec votre activité, avant toute décision.';
       }
       return t + '\n\nPour que votre demande nous arrive tout de suite, envoyez-la-nous : le message est déjà prêt.';
     },

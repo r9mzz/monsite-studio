@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="assets/style.css?v=26z">
-<link rel="stylesheet" href="assets/home.css?v=42">
+<link rel="stylesheet" href="assets/home.css?v=43">
 <link rel="stylesheet" href="assets/phone.css?v=24" media="(max-width: 760px)">
 <script>/* Grands écrans : tout le site grandit dans les mêmes proportions que sur un écran de 1440 px */(function(){var d=document.documentElement;function z(){var w=window.innerWidth,k=w>1440?Math.min(1+(w/1440-1)*.35,1.2):1;d.style.zoom=k>1?k.toFixed(4):"";d.style.setProperty("--vw",(w/k/100)+"px");d.style.setProperty("--vh",(window.innerHeight/k/100)+"px");}z();addEventListener("resize",z);})();</script>
 <script>try{if(sessionStorage.getItem("ms-curtain")==="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("arriving")}catch(e){}</script>
@@ -33,6 +33,7 @@
   <div class="wrap">
     <a class="logo" href="./" aria-label="Mon Site Studio, accueil">monsite<i>.</i>studio</a>
     <nav class="nav-links" aria-label="Menu principal">
+      <a class="hide-m" href="#agents">Agents</a>
       <a class="hide-m" href="realisations.html">Créations</a>
       <a class="hide-m" href="#contact">Une question ?</a>
       <a class="btn btn-light btn-sm" href="devis.html">Maquette gratuite</a>
@@ -70,6 +71,42 @@
       <li><b>Dès 150 €</b><span>Nos prix sont affichés.</span></li>
       <li><b>Modifications incluses</b><span>Jusqu’à ce qu’il vous plaise.</span></li>
       <li><b>Un vrai site client</b><span><a class="ulink" href="https://sweetdelices-traiteur.fr" target="_blank" rel="noopener">sweetdelices-traiteur.fr</a></span></li>
+    </ul>
+  </section>
+
+  <!-- Agents : l'automatisation mise en avant. Le bouton ouvre l'assistant de la page (assets/assistant.js) -->
+  <section class="ag5 wrap" id="agents" aria-labelledby="t-ag">
+    <div class="ag5-top">
+      <div class="ag5-txt">
+        <p class="mono ag5-tag"><i aria-hidden="true"></i>Nouveau · Agents et automatisation</p>
+        <h2 id="t-ag">Un agent qui répond à vos clients <span class="accent">à votre place.</span></h2>
+        <p class="ag5-lead">Vos clients posent toujours les mêmes questions : vous êtes libre quand, c’est combien, comment on réserve. Un agent leur répond tout de suite, avec vos prix, de jour comme de nuit. Et vous recevez la demande déjà remplie.</p>
+        <div class="ag5-cta">
+          <button class="btn btn-light magnetic" type="button" data-assistant>Essayer notre assistant <span class="arrow">→</span></button>
+          <span class="ag5-note">C’est celui de notre site. On l’adapte au vôtre.</span>
+        </div>
+      </div>
+      <figure class="ag5-demo" aria-label="Exemple de conversation avec un agent pour une négafa">
+        <div class="ag5-demo-head"><span class="ag5-av">N<i></i></span><span><b>Votre agent</b><small>répond en quelques secondes</small></span></div>
+        <div class="ag5-chat">
+          <p class="me">Bonsoir, vous êtes libre le samedi 13 juin ?</p>
+          <p>Bonsoir ! Oui, le samedi 13 juin est encore libre. C’est pour un mariage ?</p>
+          <p class="me">Oui, 3 tenues, à Lyon</p>
+          <p>Avec 3 tenues à Lyon, voici le prix avec vos options. Je vous réserve la date ?</p>
+          <p class="me">Oui !</p>
+          <p class="ok">Date bloquée. Votre demande est transmise, on vous rappelle demain matin.</p>
+        </div>
+        <figcaption>Exemple de conversation pour une négafa, à 23 h 40.</figcaption>
+      </figure>
+    </div>
+    <ul class="ag5-list">
+      <li><span class="ag5-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="M3 8h18M7 13h6"/></svg></span><b>Un assistant sur votre site</b><span>Il répond aux questions, donne vos prix et prend la demande. Comme celui en bas de cette page.</span></li>
+      <li><span class="ag5-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/></svg></span><b>Un agent pour vos messages Instagram</b><span>Il répond à vos DM à votre place : disponibilités, tarifs, infos pratiques. Vous reprenez la main quand vous voulez.</span></li>
+      <li><span class="ag5-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span><b>Un agent de devis et de réservation</b><span>Il pose les bonnes questions, prépare le devis avec vos prix et bloque la date dans votre agenda.</span></li>
+      <li><span class="ag5-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></span><b>Des relances automatiques</b><span>Il relance les clients qui n’ont pas répondu, rappelle les rendez-vous et demande un avis après la prestation.</span></li>
+    </ul>
+    <ul class="regles5 ag5-regles" aria-label="Comment ça marche">
+      <li>Sur devis</li><li>Adapté à votre activité</li><li>Vous gardez toujours la main</li>
     </ul>
   </section>
 

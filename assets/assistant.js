@@ -152,6 +152,11 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && self.panel.classList.contains('msb-open')) self.close();
     });
+    /* Tout bouton de la page avec data-assistant ouvre l'assistant */
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest && e.target.closest('[data-assistant]');
+      if (t) { e.preventDefault(); self.open(); }
+    });
     if (c.autoOpen) setTimeout(function () { self.open(); }, c.autoOpen);
   };
 

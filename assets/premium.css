@@ -1,0 +1,29 @@
+/* Skill « design-premium », appliqué le 19/12/2026.
+   Chargé après tous les autres styles : il complète, il ne refait rien. */
+
+/* 1. Zones de toucher d'au moins 44 px, sans bouger la mise en page :
+      une zone invisible déborde autour des petits liens et boutons. */
+.logo,.nav-links a,.car-nav button,.msb-x{position:relative}
+.logo::before,.nav-links a::before,.ulink::before,.car-nav button::before,.mq5-play::before,.msb-x::before,.msb-launcher::before{content:"";position:absolute;inset:-8px -4px}
+.btn-sm::after{content:"";position:absolute;inset:-4px 0}
+.btn-sm{position:relative}
+.car-nav button::before,.mq5-play::before{inset:-5px;border-radius:50%}
+.msb-x::before{inset:-6px;border-radius:50%}
+.msb-chip{min-height:44px}
+.foot-grid a{display:flex;align-items:center;min-height:44px}
+
+/* 2. Rayons concentriques : extérieur = intérieur + marge intérieure.
+      Icône à 14 px, carte à 22 px de marge : 14 + 22 = 36. */
+.ag5-list li{border-radius:36px}
+@media (max-width:760px){.ag5-list li{border-radius:32px}}
+
+/* 3. Typographie : retours à la ligne équilibrés, paragraphes pas trop larges. */
+p,li,dd,figcaption{text-wrap:pretty}
+.sec5 p,.ag5 p,.ct5 p,.qa-list p{max-width:62ch}
+
+/* 4. Retour visuel au clic. */
+.ulink:active,.nav-links a:active,.foot-grid a:active{opacity:.7}
+.car-nav button:active,.mq5-play:active{transform:scale(.94)}
+
+/* 5. Focus toujours visible au clavier, y compris sur fond sombre. */
+:focus-visible{outline:2px solid var(--accent,#B9A8FF);outline-offset:3px}
